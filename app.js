@@ -98,7 +98,29 @@ const missionLines = {
  arena:["Sami a marqué quatorze buts sur vingt tirs. Quel pourcentage des tirs a-t-il réussi ?","Envoie la passe au point d’abscisse quatre et d’ordonnée trois. Sélectionne le bon point sur le terrain.","Les cinq résultats sont deux, quatre, un, trois et cinq buts. Calcule la moyenne par match.","Trouve x : quatre x plus six égale trente-quatre. À toi de débloquer le tir final !"]
 };
 const endings={junior:"Bravo, aventurier ! Grâce à tes calculs, nous avons retrouvé le trésor !",teen:"Mission accomplie. Tous les systèmes sont désactivés et Omega est libre. Excellent travail !",space:"Bravo ! La station fonctionne et nous pouvons repartir vers les étoiles !",arena:"C’est gagné ! Grâce à tes calculs, nous avons remporté la coupe. Félicitations, champion !"};
-function spokenText(s){return s.replace(/m²/g,"mètres carrés").replace(/km\/min/g,"kilomètres par minute").replace(/3\/4/g,"trois quarts").replace(/(\d)x/g,"$1 x").replace(/×/g," fois ").replace(/÷/g," divisé par ").replace(/−/g," moins ").replace(/\+/g," plus ").replace(/=/g," égale ").replace(/%/g," pour cent ").replace(/\s+/g," ").trim()}
+// Belgian French numbers are written out before speech synthesis, even if the device has only a French voice.
+function belgianInteger(n){
+ const small=["zéro","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize"];
+ if(n<17)return small[n];
+ if(n<20)return "dix-"+small[n-10];
+ if(n<100){
+  const t=Math.floor(n/10),r=n%10,base=["","","vingt","trente","quarante","cinquante","soixante","septante","quatre-vingt","nonante"][t];
+  if(!r)return base+(t===8?"s":"");
+  return base+(r===1&&t!==8?" et ":"-")+small[r];
+ }
+ if(n<1000){const h=Math.floor(n/100),r=n%100;return (h===1?"cent":small[h]+" cent"+(!r?"s":""))+(r?" "+belgianInteger(r):"")}
+ if(n<1000000){const h=Math.floor(n/1000),r=n%1000;return (h===1?"mille":belgianInteger(h).replace(/(cent|vingt)s$/,"$1")+" mille")+(r?" "+belgianInteger(r):"")}
+ if(n<1000000000){const h=Math.floor(n/1000000),r=n%1000000;return belgianInteger(h)+" million"+(h>1?"s":"")+(r?" "+belgianInteger(r):"")}
+ return String(n).split("").map(d=>small[Number(d)]).join(" ");
+}
+function belgianNumber(token){
+ const [whole,decimal]=token.replace(/[ \u00a0\u202f]/g,"").split(/[,.]/);
+ const n=belgianInteger(Number(whole));
+ return decimal===undefined?n:n+" virgule "+(decimal.startsWith("0")?decimal.split("").map(d=>belgianInteger(Number(d))).join(" "):belgianInteger(Number(decimal)));
+}
+function spokenText(s){
+ return s.replace(/m²/g,"mètres carrés").replace(/km\/min/g,"kilomètres par minute").replace(/3\/4/g,"trois quarts").replace(/2\/3/g,"deux tiers").replace(/(\d)x/g,"$1 x").replace(/×/g," fois ").replace(/÷/g," divisé par ").replace(/−/g," moins ").replace(/\+/g," plus ").replace(/=/g," égale ").replace(/%/g," pour cent ").replace(/°/g," degrés ").replace(/€/g," euros ").replace(/\bsoixante[- ]et[- ]onze\b/gi,"septante et un").replace(/\b(soixante|quatre[- ]vingt)[- ](dix[- ](?:sept|huit|neuf)|dix|onze|douze|treize|quatorze|quinze|seize)\b/gi,(_,t,u)=>belgianInteger((t.toLowerCase()==="soixante"?60:80)+({"dix":10,"onze":11,"douze":12,"treize":13,"quatorze":14,"quinze":15,"seize":16,"dix-sept":17,"dix-huit":18,"dix-neuf":19}[u.toLowerCase().replace(/ /g,"-")]))).replace(/\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[,.]\d+)?|\d+(?:[,.]\d+)?/g,belgianNumber).replace(/\s+/g," ").trim();
+}
 function setSpeechState(on, message=""){
  talking=on;
  track.volume=soundPrefs.volume/100*(on?.28:1);
@@ -121,8 +143,10 @@ function speakDialogue(){
  const cue=voiceCues[dialogue.world]?.[dialogue.key]||(baseCue?{...baseCue,src:"voice-"+base+".mp3"}:null);
  if(cue){playRecordedVoice(cue,token);return;}
  if(!speech){setSpeechState(false,"Lecture vocale indisponible sur cet appareil.");return;}
- const u=new SpeechSynthesisUtterance(spokenText(dialogue.text));currentUtterance=u;u.lang="fr-FR";
- const voices=speech.getVoices().filter(v=>/^fr(?:[-_]|$)/i.test(v.lang));
+ const u=new SpeechSynthesisUtterance(spokenText(dialogue.text));currentUtterance=u;u.lang="fr-BE";
+ const frenchVoices=speech.getVoices().filter(v=>/^fr(?:[-_]|$)/i.test(v.lang));
+ const belgianVoices=frenchVoices.filter(v=>/^fr[-_]BE$/i.test(v.lang));
+ const voices=belgianVoices.length?belgianVoices:frenchVoices;
  if(voices.length)u.voice=voices[profile.voice%voices.length];
  u.pitch=profile.pitch;u.rate=profile.rate;u.volume=Math.min(1,soundPrefs.volume/100*1.35);
  u.onstart=()=>{if(token===spokenToken)setSpeechState(true)};
