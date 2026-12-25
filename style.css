@@ -98,3 +98,14 @@
 .scene .scene-controls{z-index:9}
 @media(max-width:850px){.scene{--hero-width:112px;--hero-height:169px}.scene .point{bottom:50%}}
 @media(max-width:560px){.scene{--hero-width:86px;--hero-height:130px}.scene .point{bottom:51%}.scene .avatar{bottom:13%}}
+/* Soundtrack controls */
+.sound-controls{display:flex;gap:8px;align-items:center;margin-left:auto;white-space:nowrap;min-width:0}
+.sound-toggle{border:1px solid #6be0bc3b;background:#1f3542;padding:8px 11px;border-radius:10px;display:flex;align-items:center;gap:7px;min-height:44px;font-weight:750;color:#c5f5e5}
+.sound-toggle[aria-pressed=false]{background:#263044;border-color:#ffffff20;color:#d0d6df}
+#soundIcon{font-size:23px;line-height:1}
+#soundLabel{font-size:13px}
+#soundVolume{width:76px;accent-color:var(--mint);cursor:pointer}
+header nav{margin-left:auto}
+@media(max-width:850px){.sound-controls{margin-left:auto}.sound-toggle{padding:7px 10px;min-height:40px}#soundVolume{width:64px}header nav{margin-left:0}}
+@media(max-width:560px){.sound-controls{gap:4px}#soundVolume{width:48px}#soundLabel{display:none}.sound-toggle{min-width:38px;justify-content:center;padding:6px}.topscore{gap:4px}.topscore span{padding:6px 7px}}
+@media(max-width:385px){.sound-controls #soundVolume{width:42px}.brand{gap:5px;font-size:16px}.logo{width:30px;height:30px}.topscore span:first-child{display:none}}
